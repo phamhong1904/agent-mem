@@ -1,6 +1,15 @@
 # agent-mem
 
-Local-first memory server for MCP agents. One Python file, zero dependencies, one SQLite file.
+[![MCP](https://img.shields.io/badge/MCP-2024--11--05-blue)](https://modelcontextprotocol.io)
+[![Python](https://img.shields.io/badge/python-3.8%2B%20stdlib-3776AB?logo=python&logoColor=white)](#install)
+[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![Deps](https://img.shields.io/badge/dependencies-0-brightgreen)](#install)
+
+**Local-first memory server for MCP agents.** One Python file, zero dependencies, one SQLite file.
+
+Repo: `github.com/phamhong1904/agent-mem` · Site: `agent-mem.pages.dev`
+
+ One Python file, zero dependencies, one SQLite file.
 
 Your agent forgets everything between sessions. `agent-mem` gives it a durable memory it can
 search, version and roll back — without sending your context to a vendor.
@@ -15,6 +24,13 @@ search, version and roll back — without sending your context to a vendor.
 
 ```sh
 curl -fsSL https://agent-mem.pages.dev/install.sh | sh
+```
+
+Or straight from this repo:
+
+```sh
+git clone https://github.com/phamhong1904/agent-mem && cd agent-mem
+python3 agentmem.py --selftest
 ```
 
 Register with Claude Code:
@@ -44,6 +60,12 @@ Uninstall: `rm -rf ~/.agentmem` and delete that config line.
 | `memory_forget` | soft delete a key |
 | `memory_delete` | hard delete by id |
 | `memory_namespaces` | counts per namespace |
+
+## Why not a markdown file or a hosted memory API?
+
+- **Markdown file**: no ranking, no versions, no namespaces — your agent reads 200 lines to find one fact. FTS5 + BM25 returns the right snippet in one call.
+- **Hosted memory API**: your codebase context leaves your machine, needs an account, and dies when the vendor changes pricing. `agent-mem` is a single `.db` file you can copy, diff and back up.
+- **Versioned keys**: `(namespace, key)` writes append a version, so an agent that learns something wrong can be rolled back with `memory_restore`.
 
 ## CLI helpers
 
