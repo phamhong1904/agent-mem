@@ -56,6 +56,12 @@ Uninstall: `rm -rf ~/.agentmem` and delete that config line.
 | `memory_delete` | hard delete by id |
 | `memory_namespaces` | counts per namespace |
 
+## Try it online
+
+Browse the tools and quality score on the [Glama listing](https://glama.ai/mcp/servers/phamhong1904/agent-mem) — or test the server in the browser with [MCP Inspector](https://glama.ai/mcp/inspector) without installing anything.
+
+[![agent-mem MCP server](https://glama.ai/mcp/servers/phamhong1904/agent-mem/badges/score.svg)](https://glama.ai/mcp/servers/phamhong1904/agent-mem)
+
 ## Why not a markdown file or a hosted memory API?
 
 - **Markdown file**: no ranking, no versions, no namespaces — your agent reads 200 lines to find one fact. FTS5 + BM25 returns the right snippet in one call.
