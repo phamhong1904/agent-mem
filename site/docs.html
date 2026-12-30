@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>agent-mem — docs</title>
+<meta name="description" content="agent-mem reference: install, 9 MCP tools, storage schema, environment variables, privacy.">
+<style>
+  :root{--bg:#0b0d10;--panel:#12161b;--line:#222a33;--fg:#e6edf3;--dim:#8b98a5;--acc:#5eead4;--acc2:#38bdf8;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:860px;margin:0 auto;padding:0 22px}
+  a{color:var(--acc);text-decoration:none}
+  a:hover{text-decoration:underline}
+  header{border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(11,13,16,.9);backdrop-filter:blur(8px)}
+  header .wrap{display:flex;justify-content:space-between;align-items:center;height:60px}
+  .brand{font-family:var(--mono);font-weight:600}.brand span{color:var(--acc)}
+  nav a{margin-left:18px;font-size:14px;color:var(--dim)}
+  h1{font-size:34px;letter-spacing:-.02em;margin:44px 0 6px}
+  h2{font-size:22px;margin:44px 0 10px;padding-top:12px;border-top:1px solid var(--line)}
+  h3{font-family:var(--mono);font-size:15px;margin:26px 0 6px;color:var(--acc2)}
+  p,li{color:#c3ced8}
+  .muted{color:var(--dim)}
+  code{font-family:var(--mono);font-size:.92em;background:rgba(255,255,255,.06);padding:1px 5px;border-radius:4px}
+  pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:15px 17px;overflow-x:auto;font-family:var(--mono);font-size:13.2px;line-height:1.6}
+  pre code{background:none;padding:0}
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14.5px}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--dim);font-weight:600;font-size:13px;text-transform:uppercase;letter-spacing:.06em}
+  td code{white-space:nowrap}
+  footer{border-top:1px solid var(--line);margin-top:50px;padding:26px 0 50px;color:var(--dim);font-size:13.5px}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="brand">agent<span>-mem</span> <span style="color:var(--dim);font-weight:400">docs</span></div>
+    <nav><a href="/">home</a><a href="#tools">tools</a><a href="#storage">storage</a><a href="#privacy">privacy</a></nav>
+  </div>
+</header>
+<main class="wrap">
+  <h1>Documentation</h1>
+  <p class="muted">agent-mem 0.1.0 · MCP stdio server · Python 3.8+ · no third-party packages</p>
+
+  <h2 id="quickstart">Quickstart</h2>
+<pre><code>curl -fsSL https://agent-mem.pages.dev/install.sh | sh
+claude mcp add agent-mem -- python3 ~/.agentmem/agentmem.py</code></pre>
+  <p>Any MCP client works — it only needs a command and argv:</p>
+<pre><code>{
+  "mcpServers": {
+    "agent-mem": { "command": "python3", "args": ["/home/you/.agentmem/agentmem.py"] }
+  }
+}</code></pre>
+  <p>Manual install: download <a href="/agentmem.py">agentmem.py</a> and run it with python3. There is nothing to compile and nothing to <code>pip install</code>.</p>
+
+  <h2 id="tools">Tools</h2>
+  <h3>memory_write</h3>
+  <p>Store a durable memory: a decision, a fact, a user preference, an open task, a code insight.</p>
+  <table>
+    <tr><th>arg</th><th>type</th><th>notes</th></tr>
+    <tr><td><code>content</code></td><td>string (required)</td><td>the text to remember</td></tr>
+    <tr><td><code>ns</code></td><td>string</td><td>namespace, default <code>default</code>. Use one per project or agent.</td></tr>
+    <tr><td><code>key</code></td><td>string</td><td>stable key, e.g. <code>deploy.region</code>. Writing an existing key appends a new version.</td></tr>
+    <tr><td><code>tags</code></td><td>string[]</td><td>optional labels</td></tr>
+  </table>
+  <p>Returns <code>{"id", "ns", "key", "version", "superseded_prev"}</code>.</p>
+
+  <h3>memory_search</h3>
+  <p><code>{"query": "...", "ns": "...", "limit": 10}</code> — FTS5 + BM25 ranking. Strict AND tokens first; if that returns nothing, OR tokens (still ranked); if FTS still misses, substring match. Question-shaped queries work.</p>
+
+  <h3>memory_history / memory_restore</h3>
+  <p><code>memory_history({"key": "deploy.region", "ns": "api"})</code> returns every version, oldest first, with <code>superseded</code> flags. <code>memory_restore({"key": "...", "version": 1})</code> makes old content active again by writing a <em>new</em> version — history is append-only, nothing is destroyed.</p>
+
+  <h3>memory_list / memory_get / memory_forget / memory_delete / memory_namespaces</h3>
+  <table>
+    <tr><th>tool</th><th>args</th><th>behaviour</th></tr>
+    <tr><td><code>memory_list</code></td><td><code>ns?</code>, <code>limit?</code></td><td>recent active memories</td></tr>
+    <tr><td><code>memory_get</code></td><td><code>id</code></td><td>one memory by numeric id</td></tr>
+    <tr><td><code>memory_forget</code></td><td><code>key</code>, <code>ns?</code></td><td>soft delete: deactivates, keeps history</td></tr>
+    <tr><td><code>memory_delete</code></td><td><code>id</code></td><td>hard delete, irreversible</td></tr>
+    <tr><td><code>memory_namespaces</code></td><td>—</td><td>namespace list with active counts</td></tr>
+  </table>
+
+  <h2 id="storage">Storage &amp; environment</h2>
+  <p>One SQLite database at <code>~/.agentmem/mem.db</code> (WAL mode), plus an FTS5 index kept in the same file.</p>
+<pre><code>CREATE TABLE memories (
+  id INTEGER PRIMARY KEY, ns TEXT, key TEXT, version INTEGER,
+  content TEXT, tags TEXT, created_at TEXT, superseded INTEGER
+);
+CREATE VIRTUAL TABLE mem_fts USING fts5(content, tags, key, ns UNINDEXED, mem_id UNINDEXED);</code></pre>
+  <table>
+    <tr><th>env</th><th>default</th><th>purpose</th></tr>
+    <tr><td><code>AGENTMEM_DB</code></td><td><code>~/.agentmem/mem.db</code></td><td>database path (put it on a synced disk to share between machines)</td></tr>
+  </table>
+  <p>CLI helpers: <code>python3 agentmem.py --stats</code> prints row counts and namespaces; <code>--version</code> prints the version.</p>
+
+  <h2 id="privacy">Privacy — what the hosted waitlist stores</h2>
+  <p>The waitlist form sends your email address to this site only, where it is stored in Cloudflare KV and nothing else. No IP address, no user agent, no cookies, no analytics, no third-party scripts on any page. To be removed, email <a href="mailto:nexusdatatech.ndt@gmail.com">nexusdatatech.ndt@gmail.com</a> and the row is deleted.</p>
+  <p>The self-hosted server makes no network calls at all: it opens one local file. Your memories never leave the machine unless your MCP client sends them somewhere.</p>
+
+  <h2 id="hosted">Hosted version (planned)</h2>
+  <p>Same nine tools over HTTP with an API key: EU data residency, encryption at rest, S3-compatible backend, managed backups, per-agent quotas. Target price <b>$19 per agent per month</b>, with a free tier. <a href="/#waitlist">Join the waitlist.</a></p>
+
+  <h2 id="faq">FAQ</h2>
+  <p><b>Why not just a CLAUDE.md file?</b> A file is fine until it grows: you edit it by hand, there is no search, and an agent that rewrites it destroys the previous value. agent-mem keeps versions and searches 10k notes in milliseconds.</p>
+  <p><b>Is it a vector database?</b> No. BM25 full-text search is enough for the memory a coding agent needs, and it runs with zero dependencies. Embeddings would add a model, a download and a key.</p>
+  <p><b>Can several agents share one DB?</b> Yes — separate them with <code>ns</code>.</p>
+  <p><b>Can I use it from a script?</b> Yes: import <code>agentmem</code> as a module (<code>write/search/history/restore</code>) or pipe JSON-RPC lines to stdin.</p>
+</main>
+<footer>
+  <div class="wrap">agent-mem 0.1.0 · MIT · <a href="/">home</a> · <a href="/agentmem.py">source</a> · <a href="/install.sh">install.sh</a></div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>agent-mem — a searchable memory server for MCP agents</title>
+<meta name="description" content="agent-mem is a local-first MCP memory server for AI coding agents. One Python file, zero dependencies, SQLite + FTS5, versioned writes, namespaces.">
+<meta property="og:title" content="agent-mem — your agent stops forgetting">
+<meta property="og:description" content="Local-first MCP memory server. SQLite + FTS5, versioned writes, 9 tools, zero dependencies.">
+<meta property="og:type" content="website">
+<style>
+  :root{
+    --bg:#0b0d10; --panel:#12161b; --line:#222a33; --fg:#e6edf3; --dim:#8b98a5;
+    --acc:#5eead4; --acc2:#38bdf8; --warn:#fbbf24;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{background:var(--bg);color:var(--fg);font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+  a{color:var(--acc);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:900px;margin:0 auto;padding:0 22px}
+  header{border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(11,13,16,.9);backdrop-filter:blur(8px);z-index:5}
+  header .wrap{display:flex;align-items:center;justify-content:space-between;height:60px}
+  .brand{font-family:var(--mono);font-weight:600;letter-spacing:-.02em;color:var(--fg)}
+  .brand span{color:var(--acc)}
+  nav a{margin-left:20px;font-size:14px;color:var(--dim)}
+  nav a:hover{color:var(--fg);text-decoration:none}
+  .hero{padding:70px 0 40px}
+  .kicker{font-family:var(--mono);font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);margin-bottom:18px}
+  h1{font-size:clamp(32px,5.2vw,50px);line-height:1.1;letter-spacing:-.03em;margin:0 0 18px}
+  h1 em{font-style:normal;color:var(--dim)}
+  .lede{font-size:18px;color:#c3ced8;max-width:640px;margin:0 0 26px}
+  .lede b{color:var(--fg)}
+  .cta{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px}
+  .btn{padding:11px 20px;border-radius:8px;font-weight:600;font-size:15px;display:inline-block;border:1px solid transparent}
+  .btn.primary{background:var(--acc);color:#04211d}
+  .btn.primary:hover{background:#7ff0dd;text-decoration:none}
+  .btn.ghost{border-color:var(--line);color:var(--fg)}
+  .btn.ghost:hover{border-color:var(--acc);text-decoration:none}
+  pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;overflow-x:auto;font-family:var(--mono);font-size:13.2px;line-height:1.6;margin:0}
+  code{font-family:var(--mono);font-size:.92em;background:rgba(255,255,255,.06);padding:1px 5px;border-radius:4px}
+  pre code{background:none;padding:0}
+  .cmt{color:#5d6b79}
+  .k{color:var(--acc2)}
+  .s{color:#a5f3fc}
+  .ok{color:var(--acc)}
+  h2{font-size:26px;letter-spacing:-.02em;margin:0 0 8px}
+  section{padding:52px 0;border-top:1px solid var(--line)}
+  .muted{color:var(--dim)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:26px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+  .card h3{margin:0 0 6px;font-size:15.5px}
+  .card p{margin:0;font-size:14.5px;color:var(--dim);line-height:1.55}
+  .tag{font-family:var(--mono);font-size:11.5px;color:var(--acc);border:1px solid rgba(94,234,212,.35);border-radius:999px;padding:2px 9px;margin-right:6px}
+  ul.tools{list-style:none;padding:0;margin:22px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+  ul.tools li{font-family:var(--mono);font-size:13px;color:#c3ced8;border-left:2px solid var(--line);padding-left:11px}
+  ul.tools li b{color:var(--acc)}
+  .waitlist{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+  input[type=email]{flex:1 1 260px;min-width:220px;background:var(--panel);border:1px solid var(--line);color:var(--fg);border-radius:8px;padding:12px 14px;font-size:15px;font-family:inherit}
+  input[type=email]:focus{outline:none;border-color:var(--acc)}
+  button{background:var(--acc);color:#04211d;border:none;border-radius:8px;padding:12px 22px;font-weight:700;font-size:15px;cursor:pointer;font-family:inherit}
+  button:hover{background:#7ff0dd}
+  button:disabled{opacity:.6;cursor:default}
+  .msg{font-size:14px;margin-top:10px;min-height:20px}
+  .msg.ok{color:var(--acc)}
+  .msg.err{color:#f87171}
+  footer{border-top:1px solid var(--line);padding:30px 0 50px;color:var(--dim);font-size:13.5px}
+  footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+  .note{font-size:13.5px;color:#7c8894;border-left:2px solid var(--warn);padding-left:12px;margin-top:18px}
+  @media(max-width:600px){h1{font-size:32px} section{padding:40px 0}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="brand">agent<span>-mem</span></div>
+    <nav>
+      <a href="#how">How it works</a>
+      <a href="#tools">Tools</a>
+      <a href="/docs.html">Docs</a>
+      <a href="#waitlist">Hosted</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero" style="border-top:none">
+    <div class="wrap">
+      <div class="kicker">MCP · local-first · MIT</div>
+      <h1>Your agent forgets everything<br><em>between sessions.</em></h1>
+      <p class="lede">
+        <b>agent-mem</b> is a memory server for MCP agents that runs on your machine.
+        One Python file, zero dependencies, one SQLite file. Your agent can <b>search</b> what it
+        already learned, <b>version</b> what it decided, and <b>undo</b> a bad write — without
+        shipping your context to a vendor.
+      </p>
+      <div class="cta">
+        <a class="btn primary" href="#install">Install in 20 seconds</a>
+        <a class="btn ghost" href="#waitlist">Hosted version (waitlist)</a>
+      </div>
+      <p class="muted" style="font-size:14px">Python 3.8+ · no pip install · no API key · data stays in <code>~/.agentmem/mem.db</code></p>
+    </div>
+  </section>
+
+  <section id="install">
+    <div class="wrap">
+      <h2>Install</h2>
+      <p class="muted">Works with Claude Code, Cursor, Codex, Windsurf, or any client speaking MCP over stdio.</p>
+      <div style="margin-top:18px">
+<pre><code><span class="cmt"># 1. drop the server in place</span>
+curl -fsSL https://agent-mem.pages.dev/install.sh | sh
+
+<span class="cmt"># 2. register it (Claude Code)</span>
+claude mcp add agent-mem -- python3 ~/.agentmem/agentmem.py
+
+<span class="cmt"># Cursor / Windsurf / Codex — add to your MCP json:</span>
+<span class="k">"agent-mem"</span>: { <span class="k">"command"</span>: <span class="s">"python3"</span>, <span class="k">"args"</span>: [<span class="s">"/home/YOU/.agentmem/agentmem.py"</span>] }</code></pre>
+      </div>
+      <div class="note">Uninstall: <code>rm -rf ~/.agentmem</code> and delete the one line from your MCP config. Nothing else is touched.</div>
+    </div>
+  </section>
+
+  <section id="how">
+    <div class="wrap">
+      <h2>What it actually does</h2>
+      <p class="muted">A real session, trimmed:</p>
+      <div style="margin-top:18px">
+<pre><code><span class="cmt"># session 12 — agent writes a decision under a stable key</span>
+memory_write(ns=<span class="s">"payments-api"</span>, key=<span class="s">"deploy.region"</span>,
+             content=<span class="s">"Deploy target is Hetzner Falkenstein, eu-central"</span>)
+<span class="ok">→ {"id": 1, "version": 1}</span>
+
+<span class="cmt"># session 19 — plan changes, same key, old value kept</span>
+memory_write(ns=<span class="s">"payments-api"</span>, key=<span class="s">"deploy.region"</span>,
+             content=<span class="s">"Moved to Storj EU, Frankfurt gateway"</span>)
+<span class="ok">→ {"id": 2, "version": 2, "superseded_prev": true}</span>
+
+<span class="cmt"># session 24 — new agent asks a question-shaped query</span>
+memory_search(query=<span class="s">"where do we deploy the payments api"</span>)
+<span class="ok">→ [{"id": 2, "key": "deploy.region", "version": 2, ...}]</span>
+
+<span class="cmt"># bad write? one call puts the old version back</span>
+memory_restore(key=<span class="s">"deploy.region"</span>, version=1)
+<span class="ok">→ {"id": 4, "version": 3}</span></code></pre>
+      </div>
+      <div class="grid">
+        <div class="card"><h3>Versioned, never destructive</h3><p>Writes under a key append a version. <code>memory_history</code> shows every value, <code>memory_restore</code> rolls back. Nothing is silently overwritten.</p></div>
+        <div class="card"><h3>Namespaces per project</h3><p>One database, many agents: <code>ns</code> isolates memories per repo or agent, so two projects never bleed into each other.</p></div>
+        <div class="card"><h3>Search that survives questions</h3><p>FTS5 + BM25 ranking, strict AND first, then OR, then substring. “Where do we deploy?” still finds <code>deploy.region</code>.</p></div>
+        <div class="card"><h3>Yours, offline</h3><p>No account, no network call, no telemetry. Copy <code>~/.agentmem</code> to back up; delete it to remove every trace.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tools">
+    <div class="wrap">
+      <h2>Nine tools, one file</h2>
+      <p class="muted"><span class="tag">~460 LOC</span><span class="tag">stdlib only</span><span class="tag">MCP 2024-11-05</span></p>
+      <ul class="tools">
+        <li><b>memory_write</b> — store / update under a key</li>
+        <li><b>memory_search</b> — FTS5 search, BM25 ranked</li>
+        <li><b>memory_list</b> — recent memories, by namespace</li>
+        <li><b>memory_get</b> — fetch one by id</li>
+        <li><b>memory_history</b> — all versions of a key</li>
+        <li><b>memory_restore</b> — roll back to a version</li>
+        <li><b>memory_forget</b> — soft delete a key</li>
+        <li><b>memory_delete</b> — hard delete by id</li>
+        <li><b>memory_namespaces</b> — counts per namespace</li>
+      </ul>
+      <p class="muted" style="margin-top:22px;font-size:14.5px">JSON schemas, storage layout and env vars: <a href="/docs.html">docs →</a></p>
+    </div>
+  </section>
+
+  <section id="why">
+    <div class="wrap">
+      <h2>Why not Mem0 / Zep / Letta?</h2>
+      <p class="muted">They are good, and they are services — API keys, network calls, someone else's storage, per-seat pricing. agent-mem is the 20% of that which covers a single developer's coding agent, and it is a file you own. If you need managed hosting, shared team memory and compliance paperwork, that is the product below.</p>
+    </div>
+  </section>
+
+  <section id="waitlist">
+    <div class="wrap">
+      <h2>Hosted memory — waitlist</h2>
+      <p class="muted">
+        A managed version is in the works: same 9 tools over HTTP, EU data residency, encrypted at rest,
+        S3-backed (Storj EU), no DB to back up. Planned price <b>$19 per agent / month</b> with a free tier.
+        Join the waitlist and you get the decision first — and a say in what ships.
+      </p>
+      <form class="waitlist" id="wl-form" autocomplete="on">
+        <input type="email" id="wl-email" name="email" placeholder="you@company.dev" required>
+        <button type="submit" id="wl-btn">Join waitlist</button>
+      </form>
+      <div class="msg" id="wl-msg"></div>
+      <p class="muted" style="font-size:13px;margin-top:6px">One email, when there is something to try. No newsletter, no tracking pixel. <a href="/docs.html#privacy">What we store.</a></p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>agent-mem · MIT · self-hosted then, hosted soon · <a href="mailto:nexusdatatech.ndt@gmail.com">nexusdatatech.ndt@gmail.com</a></div>
+    <div><a href="/docs.html">docs</a> · <a href="/install.sh">install.sh</a> · <a href="/api/count">waitlist count</a></div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var f=document.getElementById('wl-form'), e=document.getElementById('wl-email'),
+      b=document.getElementById('wl-btn'), m=document.getElementById('wl-msg');
+  f.addEventListener('submit', function(ev){
+    ev.preventDefault();
+    var v=(e.value||'').trim();
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)){ m.className='msg err'; m.textContent='That does not look like an email.'; return; }
+    b.disabled=true; m.className='msg'; m.textContent='Sending...';
+    fetch('/api/waitlist',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:v})})
+      .then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j}})})
+      .then(function(res){
+        b.disabled=false;
+        if(res.ok&&res.j.ok){ m.className='msg ok'; m.textContent = res.j.duplicate ? 'You are already on the list.' : 'You are on the list. Watch your inbox.'; f.reset(); }
+        else { m.className='msg err'; m.textContent=(res.j&&res.j.error)||'Something went wrong, try again.'; }
+      })
+      .catch(function(){ b.disabled=false; m.className='msg err'; m.textContent='Network error, try again.'; });
+  });
+})();
+</script>
+</body>
+</html>
