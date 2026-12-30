@@ -5,14 +5,9 @@
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Deps](https://img.shields.io/badge/dependencies-0-brightgreen)](#install)
 
-**Local-first memory server for MCP agents.** One Python file, zero dependencies, one SQLite file.
-
 Repo: `github.com/phamhong1904/agent-mem` · Site: `agent-mem.pages.dev`
 
- One Python file, zero dependencies, one SQLite file.
-
-Your agent forgets everything between sessions. `agent-mem` gives it a durable memory it can
-search, version and roll back — without sending your context to a vendor.
+One Python file, zero dependencies, one SQLite file. Your agent forgets everything between sessions — `agent-mem` gives it a durable memory it can search, version and roll back, without sending your context to a vendor.
 
 - **MCP over stdio** (protocol `2024-11-05`), works with Claude Code, Cursor, Codex, Windsurf
 - **Zero dependencies** — Python 3.8+ stdlib only (`sqlite3`, `json`, `re`)
